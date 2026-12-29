@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>FinSight AI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <h1>FinSight AI Dashboard</h1>
+    <p>Sample data</p>
+
+    <form class="card" action="/add" method="post" style="margin-bottom: 20px;">
+        <select name="category">
+            {% for name in categories %}
+            <option>{{ name }}</option>
+            {% endfor %}
+        </select>
+        <input type="number" name="amount" min="1" step="1" placeholder="Amount" required>
+        <button type="submit">Add Expense</button>
+    </form>
+
+    <div class="card" style="margin-bottom: 20px;">
+        Next Month Predicted Expense
+        {% if prediction is not none %}
+            <h2>₹{{ prediction }}</h2>
+            <small>Estimate from very little sample data. Actual spending may differ.</small>
+        {% else %}
+            <p>At least 3 completed months of data needed.</p>
+        {% endif %}
+    </div>
+
+    <div class="cards">
+        <div class="card">Income<h2>₹{{ income }}</h2></div>
+        <div class="card">Expenses<h2>₹{{ expenses }}</h2></div>
+        <div class="card">Savings<h2>₹{{ savings }}</h2></div>
+        <div class="card">Savings Rate<h2>{{ rate }}%</h2></div>
+    </div>
+
+    <div class="card">
+        <h3>Category-wise Spending</h3>
+        <div style="max-width: 320px; margin: auto;">
+            <canvas id="spendChart"></canvas>
+        </div>
+        <table>
+            {% for name, amount in categories.items() %}
+            <tr><td>{{ name }}</td><td>₹{{ amount }}</td></tr>
+            {% endfor %}
+        </table>
+    </div>
+
+    <div class="card" style="margin-top: 20px;">
+        <h3>Transaction History</h3>
+        <table>
+            <tr><td><b>Date</b></td><td><b>Category</b></td><td><b>Amount</b></td><td><b>Type</b></td><td></td></tr>
+            {% for id, date, category, amount, kind in history %}
+            <tr>
+                <td>{{ date.strftime('%d-%m-%Y') }}</td>
+                <td>{{ category }}
+                    {% if id in unusual %}
+                    <b style="color: red;">⚠ Unusual</b>
+                    {% endif %}
+                </td>
+                <td>₹{{ amount | int }}</td>
+                <td>{{ kind }}</td>
+                <td>
+                    {% if kind == 'expense' %}
+                    <form action="/delete/{{ id }}" method="post" onsubmit="return confirm('Are you sure you want to delete this?')">
+                        <button type="submit">Delete</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+
+    <div class="card" style="margin-top: 20px;">
+        <h3>Monthly Income vs Expenses</h3>
+        <canvas id="monthChart"></canvas>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        new Chart(document.getElementById("spendChart"), {
+            type: "doughnut",
+            data: {
+                labels: {{ categories.keys() | list | tojson }},
+                datasets: [{ data: {{ categories.values() | list | tojson }} }]
+            }
+        });
+
+        new Chart(document.getElementById("monthChart"), {
+            type: "bar",
+            data: {
+                labels: {{ months | tojson }},
+                datasets: [
+                    { label: "Income", data: {{ monthly_income | tojson }} },
+                    { label: "Expenses", data: {{ monthly_expense | tojson }} }
+                ]
+            }
+        });
+    </script>
+</body>
+</html>
