@@ -2,6 +2,8 @@
 
 A web app to track expenses and understand spending.
 
+![FinSight AI Dashboard](dashboard.png)
+
 ## Features
 - Dashboard with income, expenses and savings
 - Category-wise and monthly charts
